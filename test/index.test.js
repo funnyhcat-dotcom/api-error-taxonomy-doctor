@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { auditErrorTaxonomyDocs, formatReport, parseArgs } from '../src/index.js';
+const good=readFileSync(new URL('../examples/good.md',import.meta.url),'utf8');
+const bad=readFileSync(new URL('../examples/bad.md',import.meta.url),'utf8');
+test('good error taxonomy docs score highly',()=>{const r=auditErrorTaxonomyDocs(good,{minScore:90});assert.equal(r.passed,true);assert.ok(r.score>=95)});
+test('bad docs fail with recommendations',()=>{const r=auditErrorTaxonomyDocs(bad,{minScore:80});assert.equal(r.passed,false);assert.ok(r.score<30);assert.ok(r.recommendations.some(x=>x.includes('machine-readable')))});
+test('warnings catch risky error docs',()=>{const r=auditErrorTaxonomyDocs('error exception stack trace 500 validation invalid 429 rate limit',{minScore:1});assert.ok(r.warnings.length>=3)});
+test('formats readable report',()=>{assert.match(formatReport(auditErrorTaxonomyDocs(bad)),/api-error-taxonomy-doctor score/)});
+test('parses args',()=>{assert.deepEqual(parseArgs(['docs.md','--min-score','90','--json']),{file:'docs.md',minScore:90,json:true,help:false,expectFail:false})});
